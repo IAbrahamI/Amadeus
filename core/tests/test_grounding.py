@@ -24,6 +24,15 @@ class Times(unittest.TestCase):
         self.assertEqual(at("in half an hour"), "2026-11-11 11:00")
         self.assertEqual(at("recuérdame en 15 minutos"), "2026-11-11 10:45")
 
+    def test_am_pm_with_dots(self):
+        """'9 p.m.' and '9 p. m.' are 21:00, and a time you mention as the time now ("it's 4.59") isn't the one you asked for."""
+        self.assertEqual(at("can you add a new reminder for today? Put it at 9 p. m. to request minor things."), "2026-11-11 21:00")
+        self.assertEqual(at("Uh, no, it's not. 9 p.m. from today. Clearly it's 4.59."), "2026-11-11 21:00")
+        self.assertEqual(at("No, I'm telling you to add a reminder at 9 p.m. today. That's it."), "2026-11-11 21:00")
+        self.assertEqual(at("tomorrow at 7 a.m."), "2026-11-12 07:00")
+        self.assertEqual(at("today 9 P.M."), "2026-11-11 21:00")
+        self.assertEqual(g.correct_when("today 21:00", "Can you add the reminder for today at 9 p.m.?", NOW), "2026-11-11 21:00")
+
     def test_a_day_and_a_time(self):
         self.assertEqual(at("remind me tomorrow at 9 to send the application"), "2026-11-12 09:00")
         self.assertEqual(at("today 18:00"), "2026-11-11 18:00")

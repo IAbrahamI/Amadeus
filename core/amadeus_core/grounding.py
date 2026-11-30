@@ -21,9 +21,14 @@ CLOCK = r"(?:\b(?:at|um|a las|@)\s*)?\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|uhr|h)
 FORMAT = "%Y-%m-%d %H:%M"
 
 
+AMPM = re.compile(r"\b([ap])\.?\s?m\b\.?", re.I)  # "p.m.", "p. m.", "a.m": the same as "pm", "am"
+
+
 def _clock(text):
-    """An explicit time in the text: (hour, minute), or None. A bare number only counts with 'at', 'um', am/pm, 'Uhr' or minutes."""
-    for m in re.finditer(CLOCK, text, re.I):
+    """An explicit time in the text: (hour, minute), or None. A bare number only counts with 'at', 'um', am/pm, 'Uhr' or minutes.
+    A time marked with am/pm or 'Uhr' wins over one with 'at', and that over a bare '4.59' ("9 p.m., it's 4.59 now": 21:00)."""
+    best = None
+    for m in re.finditer(CLOCK, AMPM.sub(lambda a: a.group(1).lower() + "m", text), re.I):
         hour, minute, mark = int(m.group(1)), int(m.group(2) or 0), (m.group(3) or "").lower()
         said_at = re.match(r"\s*(at|um|a las|@)", m.group(0), re.I)
         if not (said_at or m.group(2) or mark) or hour > 23 or minute > 59:
@@ -32,8 +37,10 @@ def _clock(text):
             hour += 12
         if mark == "am" and hour == 12:
             hour = 0
-        return hour, minute
-    return None
+        rank = 2 if mark else 1 if said_at else 0
+        if not best or rank > best[0]:
+            best = (rank, hour, minute)
+    return best[1:] if best else None
 
 
 def times_in(text, now=None):
@@ -64,7 +71,7 @@ def times_in(text, now=None):
     said = " ".join(x for x in (word, part[0] if part and not clock else "") if x)
     if clock:
         hour, minute = clock
-        if part and hour < 12 and part[1][0] >= 15 and not re.search(r"\b(am|uhr)\b", rest):  # "at 7 this evening"
+        if part and hour < 12 and part[1][0] >= 15 and not re.search(r"\b(am|uhr)\b", AMPM.sub(lambda a: a.group(1).lower() + "m", rest)):  # "at 7 this evening"
             hour += 12
         at = datetime.datetime.combine(date, datetime.time(hour, minute))
         if not word and at < now:  # "at 9" when it's already later: tomorrow

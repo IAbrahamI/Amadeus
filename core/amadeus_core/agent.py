@@ -751,6 +751,15 @@ HOLD = 160  # characters of an answer looked at before it starts to appear
 WORK_TOOLS = ("continue_project", "send_to_work")
 
 
+def _past(when):
+    """A reminder time that is refused as already past (one that can't be read at all isn't 'past')."""
+    try:
+        tools.parse_schedule(when)
+    except ValueError as e:
+        return "past" in str(e)
+    return False
+
+
 def _own_project(cid, name, args):
     """You're in a project's own chat (its workspace) and this hands work to that same project: you're already working
     on it there, so it runs without an approval card. The privacy filter still cleans the text first. Any other project,
@@ -1025,6 +1034,9 @@ def _run(cid, model, user_text, emit, max_rounds, curate, voice, speak):
                 c["arguments"] = args
             if name == "create_reminder":  # the time comes from your words, not from the model's arithmetic
                 fixed = grounding.correct_when(str(args.get("when", "")), said_by_user)
+                if fixed != args.get("when") and _past(fixed) and not _past(str(args.get("when", ""))):
+                    print(f"reminder time {args.get('when')!r} kept: the correction {fixed!r} is in the past", flush=True)
+                    fixed = args.get("when")  # a misread of your words never turns a good time into a refused one
                 if fixed != args.get("when"):
                     print(f"reminder time corrected from {args.get('when')!r} to {fixed!r}", flush=True)
                     args = c["arguments"] = {**args, "when": fixed}
