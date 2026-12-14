@@ -24,6 +24,9 @@ PASSWORD_FILE = os.path.join(HOME, "database-password")
 RUNNER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "memory_runner.py")
 EXT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hindsight_ext")
 VERSION = "1.2.0"
+# what it pulls in, held where it last worked: httpx2 2.17 (30 Nov 2026) refuses the httpx.Timeout that hindsight hands the openai
+# client ("Invalid timeout ... got <class 'httpx.Timeout'>"), and the memory then stops right after starting
+PINS = ["httpx2<2.17"]
 DB_PORT = 8889
 API_PORT = 8888
 INSTANCE = "amadeus"
@@ -135,7 +138,7 @@ def install(say=lambda text: None, service=True):
     os.makedirs(HOME, exist_ok=True)
     say("Installing the memory")
     run([sys.executable, "-m", "venv", os.path.join(HOME, "venv")])
-    run([PYTHON, "-m", "pip", "install", "--quiet", f"hindsight-api=={VERSION}"])
+    run([PYTHON, "-m", "pip", "install", "--quiet", f"hindsight-api=={VERSION}", *PINS])
     say("Setting up its database")
     _create_database()
     write_run_file()
