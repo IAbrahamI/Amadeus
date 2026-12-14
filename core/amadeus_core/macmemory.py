@@ -19,6 +19,7 @@ HINDSIGHT = os.path.join(HOME, "venv", "bin", "hindsight-api")
 READY_FILE = os.path.join(HOME, "installed")
 RUN_FILE = os.path.join(HOME, "run.json")
 CHECK_LOG = os.path.join(HOME, "check.log")
+FIRST_LOG = os.path.join(HOME, "first-start.log")  # its first start (downloads, no memories of yours yet): read when it doesn't come up
 PASSWORD_FILE = os.path.join(HOME, "database-password")
 RUNNER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "memory_runner.py")
 EXT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hindsight_ext")
@@ -91,10 +92,12 @@ def _healthy():
         return False
 
 
-def _wait_healthy(seconds):
+def _wait_healthy(seconds, proc=None):
     for _ in range(seconds // 2):
         if _healthy():
             return True
+        if proc is not None and proc.poll() is not None:  # it has stopped: no use waiting the whole time
+            return False
         time.sleep(2)
     return False
 
@@ -138,10 +141,10 @@ def install(say=lambda text: None, service=True):
     write_run_file()
     check_seal()
     say("Downloading what it needs to read and remember")
-    first = subprocess.Popen([PYTHON, RUNNER, RUN_FILE, "--unsealed"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    first = subprocess.Popen([PYTHON, RUNNER, RUN_FILE, "--unsealed"], stdout=open(FIRST_LOG, "w"), stderr=subprocess.STDOUT)
     try:
-        if not _wait_healthy(900):
-            raise OSError("the memory didn't start")
+        if not _wait_healthy(900, first):
+            raise OSError("the memory didn't start" + (f" (it stopped, code {first.returncode})" if first.poll() is not None else ""))
     finally:
         first.terminate()
         first.wait(timeout=60)

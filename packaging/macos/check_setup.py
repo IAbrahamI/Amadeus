@@ -66,6 +66,11 @@ if not s["memory_ready"]:  # what the memory itself said during its check
         print("\n".join(keep[-150:]), "\n--- last lines:\n" + "\n".join(lines[-25:]), flush=True)
     except OSError as e:
         print("no memory log:", e)
+    try:
+        lines = open(os.path.expanduser("~/Library/Application Support/Amadeus/memory/first-start.log"), errors="replace").read().splitlines()
+        print("--- its first start (downloads):\n" + "\n".join(lines[-80:]), flush=True)
+    except OSError as e:
+        print("no first-start log:", e)
 assert s["memory_ready"], job
 for _ in range(60):  # the service, sealed off, as it runs from now on
     try:
