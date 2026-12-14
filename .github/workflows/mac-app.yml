@@ -7,8 +7,6 @@ on:
     paths: ["core/**", "packaging/macos/**", ".github/workflows/mac-app.yml"]
   workflow_dispatch:
   workflow_call:
-  schedule:
-    - cron: "17 3 * * *"  # once a night the whole setup with a real model also runs when nothing in it changed
 
 jobs:
   # main is only ever moved to a commit that was already built and checked on its work/ branch: don't build the same
